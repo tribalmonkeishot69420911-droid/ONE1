@@ -69,6 +69,15 @@
   .logo-preview { width: 72px; height: 72px; border-radius: 50%; border: 1px dashed var(--line); background: var(--soft); object-fit: cover; display: block; }
   #l-invite { text-transform: none; }
 
+  .tix { grid-column: 1 / -1; display: grid; gap: .5rem; padding: .1rem 0 .5rem; }
+  .tix h4 { margin: .25rem 0 0; font: 700 1.1rem/1.1 var(--display); letter-spacing: .06em; color: var(--muted); }
+  .trow { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+  .trow .tl { font-weight: 600; }
+  .trow .tu { color: var(--muted); font-size: .85rem; text-transform: none; overflow-wrap: anywhere; flex: 1 1 200px; }
+  .tadd { display: grid; grid-template-columns: 1fr 2fr auto; gap: .5rem; }
+  .tadd input { text-transform: none; }
+  @media (max-width: 560px) { .tadd { grid-template-columns: 1fr; } }
+
   form { margin-top: 1.25rem; display: grid; gap: .9rem; }
   label { display: grid; gap: .3rem; color: var(--muted); font-size: .95rem; }
   input[type="text"], input[type="number"] {
@@ -262,6 +271,11 @@
     if (/^(discord\.gg|discord\.com\/invite)\//i.test(t)) t = "https://" + t;
     return INVITE_RE.test(t) ? t : "";
   }
+  function normalizeLink(text) {
+    let t = String(text || "").trim();
+    if (/^(discord\.gg|discord\.com|www\.)/i.test(t)) t = "https://" + t;
+    return /^https:\/\/\S+$/.test(t) && t.length <= 500 ? t : "";
+  }
   const okImg = (v) => typeof v === "string" && (v.startsWith("data:image/") || v.startsWith("https://")) ? v : "";
 
   function cleanLeagues(list) {
@@ -274,6 +288,10 @@
         invite: normalizeInvite(l.invite),
         logo: okImg(l.logo),
         banner: okImg(l.banner),
+        tickets: (Array.isArray(l.tickets) ? l.tickets : [])
+          .filter((t) => t && typeof t.label === "string" && normalizeLink(t.url))
+          .slice(0, 10)
+          .map((t) => ({ label: t.label.slice(0, 40), url: normalizeLink(t.url) })),
       }));
   }
 
@@ -361,6 +379,47 @@
         drawLeagues();
       });
       row.append(meta, del);
+
+      const tix = el("div", "tix");
+      tix.append(el("h4", "", "Tickets"));
+      (lg.tickets || []).forEach((t, ti) => {
+        const tr = el("div", "trow");
+        const rm = el("button", "btn quiet", "Remove");
+        rm.type = "button";
+        rm.addEventListener("click", () => {
+          lg.tickets.splice(ti, 1);
+          saveDraftL();
+          drawLeagues();
+        });
+        tr.append(el("span", "tl", t.label), el("span", "tu", t.url), rm);
+        tix.append(tr);
+      });
+      if ((lg.tickets || []).length < 10) {
+        const add = el("div", "tadd");
+        const tl = el("input");
+        tl.type = "text";
+        tl.maxLength = 40;
+        tl.placeholder = "Ticket name";
+        const tu = el("input");
+        tu.type = "text";
+        tu.placeholder = "Link (https://...)";
+        tu.spellcheck = false;
+        const btn = el("button", "btn", "Add ticket");
+        btn.type = "button";
+        btn.addEventListener("click", () => {
+          const label = tl.value.trim();
+          const url = normalizeLink(tu.value);
+          if (!label) { alert("Give the ticket a name."); return; }
+          if (!url) { alert("That link doesn't look right. It must start with https://"); return; }
+          lg.tickets = lg.tickets || [];
+          lg.tickets.push({ label: label.slice(0, 40), url });
+          saveDraftL();
+          drawLeagues();
+        });
+        add.append(tl, tu, btn);
+        tix.append(add);
+      }
+      row.append(tix);
       list.append(row);
     });
     updateDirty();
@@ -625,7 +684,7 @@
     const used = Number(lread("league_last_id") || 0);
     const n = Math.max(used, nums.length ? Math.max(...nums) : 0) + 1;
     lstore("league_last_id", String(n));
-    draftL.push({ id: String(n), name: name.slice(0, 60), invite, logo: pendingLogo, banner: pendingBanner });
+    draftL.push({ id: String(n), name: name.slice(0, 60), invite, logo: pendingLogo, banner: pendingBanner, tickets: [] });
     saveDraftL();
     e.target.reset();
     pendingLogo = "";
