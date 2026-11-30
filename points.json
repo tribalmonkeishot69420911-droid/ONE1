@@ -1,0 +1,53 @@
+{
+  "updated": 1795999209,
+  "ranks": [
+    [
+      1000,
+      "Unreal"
+    ],
+    [
+      700,
+      "Sapphire"
+    ],
+    [
+      350,
+      "Platinum"
+    ],
+    [
+      200,
+      "Gold"
+    ],
+    [
+      100,
+      "Silver"
+    ],
+    [
+      0,
+      "Bronze"
+    ]
+  ],
+  "stats": {
+    "goals": {
+      "emoji": "⚽",
+      "points": 5,
+      "label": "Goals"
+    },
+    "assists": {
+      "emoji": "🅰️",
+      "points": 3,
+      "label": "Assists"
+    },
+    "def_cs": {
+      "emoji": "🧱",
+      "points": 4,
+      "label": "Clean Sheets (DEF)"
+    },
+    "gk_cs": {
+      "emoji": "🧤",
+      "points": 4,
+      "label": "Clean Sheets (GK)"
+    }
+  },
+  "servers": {},
+  "players": {}
+}
