@@ -1,1 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ONE1 | PV Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #ffffff;
+    --ink: #111418;
+    --muted: #5b6472;
+    --line: #e3e6eb;
+    --soft: #f4f5f7;
+    --gold: #8a6a1c;
+    --gold-fill: #c9a24b;
+    --blurple: #5865f2;
+    --display: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+    --body: "Barlow", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); }
+  body { margin: 0; color: var(--ink); background: var(--paper); font: 400 1.0625rem/1.5 var(--body); }
+  body, button, input { text-transform: uppercase; }
+  button { font: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
+  .bar { border-bottom: 1px solid var(--line); }
+  .bar-inner { max-width: 860px; margin: 0 auto; padding: 0 1.25rem; min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .brand { font: 700 1.6rem/1 var(--display); letter-spacing: .02em; }
+  .bar a { color: var(--muted); text-decoration: none; font: 700 1.15rem/1 var(--display); letter-spacing: .06em; }
+  .bar a:hover { color: var(--ink); }
+
+  .wrap { max-width: 860px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+  h1.page-title { margin: 0 0 .5rem; font: 700 clamp(2.5rem, 8vw, 4.25rem)/.95 var(--display); letter-spacing: .01em; }
+  h2 { margin: 0 0 .5rem; font: 700 1.75rem/1.1 var(--display); letter-spacing: .02em; }
+  .note { color: var(--muted); font-size: .95rem; margin: .5rem 0 0; }
+  .note.warn { color: var(--ink); background: rgba(201,162,75,.16); border-left: 3px solid var(--gold-fill); padding: .5rem .75rem; border-radius: 0 8px 8px 0; margin-bottom: .75rem; }
+  [hidden] { display: none !important; }
+
+  .btn { border: 0; border-radius: 8px; padding: .65rem 1.1rem; font-weight: 600; color: #fff; background: var(--blurple); }
+  .btn:hover { filter: brightness(1.1); }
+  .btn.quiet { background: transparent; color: var(--muted); border: 1px solid var(--line); padding: .4rem .8rem; font-weight: 500; }
+  .btn.quiet:hover { color: var(--ink); border-color: var(--muted); filter: none; }
+
+  form { margin-top: 1.25rem; display: grid; gap: .9rem; }
+  label { display: grid; gap: .3rem; color: var(--muted); font-size: .95rem; }
+  input[type="text"], input[type="number"] {
+    width: 100%; padding: .65rem .8rem; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: inherit;
+  }
+  input[type="file"] { font: inherit; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: 1fr 160px; gap: .9rem; }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+  .preview { width: 120px; height: 120px; border-radius: 12px; border: 1px dashed var(--line); background: var(--soft); object-fit: cover; display: block; }
+  .actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .25rem; }
+
+  section { margin-top: 2.5rem; }
+  ul { list-style: none; margin: .5rem 0 0; padding: 0; }
+  .row { display: grid; grid-template-columns: 56px 1fr auto auto; gap: .8rem; align-items: center; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+  .row img, .row .thumb { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: var(--soft); display: block; }
+  .row .nm { overflow-wrap: anywhere; font-weight: 600; }
+  .price { display: inline-flex; align-items: center; gap: .4rem; font: 700 1.35rem/1 var(--display); font-variant-numeric: tabular-nums; color: var(--gold); }
+  .price svg { width: 20px; height: 20px; fill: var(--gold-fill); flex: none; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-inner">
+    <div class="brand">ONE1 | PV</div>
+    <a href="index.html">BACK TO SITE</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1 class="page-title">Control</h1>
+  <p class="note" style="margin-top:0">Add items to the shop. When you are done, download shop.json and upload it next to points.json and index.html.</p>
+
+  <form id="form" autocomplete="off">
+    <div class="grid">
+      <label>Name
+        <input type="text" id="name" maxlength="60" placeholder="Item name" required>
+      </label>
+      <label>Crown price
+        <input type="number" id="price" min="0" step="1" placeholder="0" required>
+      </label>
+    </div>
+    <label>Image
+      <input type="file" id="image" accept="image/*">
+    </label>
+    <img class="preview" id="preview" alt="" hidden>
+    <div class="actions">
+      <button class="btn" type="submit">Add to shop</button>
+    </div>
+  </form>
+
+  <section>
+    <h2>Items</h2>
+    <p class="note warn" id="dirty" hidden>You have changes that are not live yet. Download shop.json and upload it to your site.</p>
+    <ul id="list"></ul>
+    <p class="note" id="size"></p>
+    <div class="actions" style="margin-top:.75rem">
+      <button class="btn" type="button" id="download">Download shop.json</button>
+      <button class="btn quiet" type="button" id="copy">Copy</button>
+      <button class="btn quiet" type="button" id="reset">Discard changes</button>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const SHOP_URL = "shop.json";   // the live shop file, loaded so you can keep editing it
+  const DRAFT_KEY = "shop_draft";
+
+  const $ = (id) => document.getElementById(id);
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function lstore(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function lread(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function ldrop(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+  const CROWN_SVG =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 7.5l4.8 4.2L12 4l4.7 7.7 4.8-4.2-1.8 10H4.3z"/>' +
+    '<rect x="4.3" y="19.2" width="15.4" height="2" rx=".6"/></svg>';
+
+  let live = [];
+  let draft = [];
+  let pendingImage = "";
+
+  function cleanItems(list) {
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter((i) => i && typeof i.name === "string" && Number.isFinite(Number(i.price)))
+      .map((i) => ({
+        id: String(i.id || (Date.now() + "" + Math.random()).replace(".", "")),
+        name: i.name.slice(0, 60),
+        price: Math.max(0, Math.round(Number(i.price))),
+        image: typeof i.image === "string" && (i.image.startsWith("data:image/") || i.image.startsWith("https://")) ? i.image : "",
+      }));
+  }
+
+  async function loadLive() {
+    try {
+      const res = await fetch(SHOP_URL + "?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) return [];
+      const json = await res.json();
+      return cleanItems(Array.isArray(json) ? json : json.items);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  const toJson = (items) => JSON.stringify({ items }, null, 2);
+  const saveDraft = () => lstore(DRAFT_KEY, JSON.stringify(draft));
+
+  function priceTag(price) {
+    const tag = el("span", "price");
+    tag.innerHTML = CROWN_SVG;
+    tag.append(document.createTextNode(String(price)));
+    return tag;
+  }
+
+  function draw() {
+    const list = $("list");
+    list.replaceChildren();
+    if (!draft.length) list.append(el("li", "note", "No items yet."));
+    draft.forEach((it, i) => {
+      const row = el("li", "row");
+      if (it.image) {
+        const img = el("img");
+        img.alt = "";
+        img.src = it.image;
+        row.append(img);
+      } else {
+        row.append(el("div", "thumb"));
+      }
+      const del = el("button", "btn quiet", "Remove");
+      del.type = "button";
+      del.addEventListener("click", () => { draft.splice(i, 1); saveDraft(); draw(); });
+      row.append(el("span", "nm", it.name), priceTag(it.price), del);
+      list.append(row);
+    });
+    const json = toJson(draft);
+    const kb = Math.max(1, Math.round(new Blob([json]).size / 1024));
+    $("size").textContent = draft.length + (draft.length === 1 ? " item" : " items") + ", about " + kb + " KB";
+    $("dirty").hidden = json === toJson(live);
+  }
+
+  // shrink the picked picture so shop.json stays small
+  function fileToDataUrl(file, max) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL("image/jpeg", 0.82));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad image")); };
+      img.src = url;
+    });
+  }
+
+  $("image").addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0];
+    pendingImage = "";
+    $("preview").hidden = true;
+    if (!file) return;
+    try {
+      pendingImage = await fileToDataUrl(file, 480);
+      $("preview").src = pendingImage;
+      $("preview").hidden = false;
+    } catch (err) {
+      alert("That image couldn't be read. Try a different one.");
+    }
+  });
+
+  $("form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = $("name").value.trim();
+    const price = Math.round(Number($("price").value));
+    if (!name || !Number.isFinite(price) || price < 0) return;
+    draft.push({ id: Date.now() + "" + Math.floor(Math.random() * 1000), name: name.slice(0, 60), price, image: pendingImage });
+    saveDraft();
+    e.target.reset();
+    pendingImage = "";
+    $("preview").hidden = true;
+    draw();
+  });
+
+  $("download").addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([toJson(draft)], { type: "application/json" }));
+    a.download = "shop.json";
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  $("copy").addEventListener("click", async () => {
+    const b = $("copy");
+    try { await navigator.clipboard.writeText(toJson(draft)); b.textContent = "Copied"; }
+    catch (e) { b.textContent = "Couldn't copy"; }
+    setTimeout(() => { b.textContent = "Copy"; }, 1500);
+  });
+
+  $("reset").addEventListener("click", () => {
+    draft = live.map((i) => ({ ...i }));
+    ldrop(DRAFT_KEY);
+    draw();
+  });
+
+  (async () => {
+    live = await loadLive();
+    let saved = null;
+    try { saved = JSON.parse(lread(DRAFT_KEY) || "null"); } catch (e) {}
+    draft = saved ? cleanItems(saved) : live.map((i) => ({ ...i }));
+    draw();
+  })();
+})();
+</script>
+</body>
+</html>
