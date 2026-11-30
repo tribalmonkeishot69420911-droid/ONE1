@@ -1,5 +1,5 @@
 {
-  "updated": 1795999209,
+  "updated": 1796003223,
   "ranks": [
     [
       1000,
@@ -48,6 +48,23 @@
       "label": "Clean Sheets (GK)"
     }
   },
-  "servers": {},
-  "players": {}
+  "servers": {
+    "1533555687399886958": "ONE1 | PV",
+    "1576689167830884433": "UVCL | PV | ONE1"
+  },
+  "players": {
+    "1526299799622647920": {
+      "name": "LA MIZSHY",
+      "avatar": "https://cdn.discordapp.com/avatars/1526299799622647920/f30f717b89c7cbc2e5836acce42f87c2.png?size=1024",
+      "points": 5,
+      "servers": [
+        "1533555687399886958",
+        "1576689167830884433"
+      ],
+      "goals": 1,
+      "assists": 0,
+      "def_cs": 0,
+      "gk_cs": 0
+    }
+  }
 }
