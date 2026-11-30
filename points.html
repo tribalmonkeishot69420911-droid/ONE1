@@ -184,6 +184,13 @@
   .price { display: inline-flex; align-items: center; gap: .4rem; font: 700 1.35rem/1 var(--display); font-variant-numeric: tabular-nums; color: var(--gold); }
   .price svg { width: 20px; height: 20px; fill: var(--gold-fill); flex: none; }
 
+  .item .buy { margin-top: .25rem; display: grid; gap: .4rem; }
+  .item .buy .btn { width: 100%; }
+  .btn:disabled { background: var(--line); color: var(--muted); cursor: default; filter: none; }
+  .owned { display: block; text-align: center; padding: .6rem; border-radius: 8px; border: 1px solid var(--gold); color: var(--gold); font: 700 1.1rem/1 var(--display); letter-spacing: .08em; }
+  .hint { color: var(--muted); font-size: .85rem; text-transform: none; }
+  .hint code { text-transform: none; background: var(--soft); padding: .05rem .35rem; border-radius: 4px; color: var(--ink); }
+
   @media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
 </style>
 </head>
@@ -267,6 +274,7 @@
   const CLIENT_ID = "1567971220333400254";   // your Discord application ID
   const POINTS_URL = "points.json";          // the file the bot keeps up to date
   const SHOP_URL = "shop.json";              // the file control.html makes
+  const BUY_COMMAND = "!buy ";               // what players type in Discord to buy an item
   const SERVER_ID = "1533555687399886958";  // the server "Find players" searches (leave "" to search every server)
   // -------------------------------
 
@@ -636,6 +644,45 @@
     return tag;
   }
 
+  // buying happens in Discord through the bot, which keeps one purchase per person
+  function buyArea(it) {
+    const box = el("div", "buy");
+    const entry = currentUser && currentData && currentData.players ? currentData.players[currentUser.id] : null;
+    const pts = entry ? Number(entry.points) || 0 : 0;
+    const owned = !!entry && Array.isArray(entry.purchases) && entry.purchases.includes(it.id);
+
+    if (owned) {
+      box.append(el("span", "owned", "Owned"));
+      return box;
+    }
+    if (!currentUser) {
+      const b = el("button", "btn", "Log in to buy");
+      b.type = "button";
+      b.addEventListener("click", startLogin);
+      box.append(b);
+      return box;
+    }
+    if (pts < it.price) {
+      const b = el("button", "btn", "Need " + (it.price - pts) + " more");
+      b.type = "button";
+      b.disabled = true;
+      box.append(b);
+      return box;
+    }
+    const cmd = BUY_COMMAND + it.id;
+    const b = el("button", "btn", "Buy");
+    b.type = "button";
+    const hint = el("span", "hint");
+    b.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(cmd); hint.textContent = "Copied. Paste this in Discord: "; }
+      catch (e) { hint.textContent = "Type this in Discord: "; }
+      const code = el("code", "", cmd);
+      hint.append(code);
+    });
+    box.append(b, hint);
+    return box;
+  }
+
   function drawShop(items) {
     const grid = $("shop-grid");
     grid.replaceChildren();
@@ -653,6 +700,7 @@
       }
       const info = el("div", "info");
       info.append(el("div", "title", it.name), priceTag(it.price));
+      info.append(buyArea(it));
       card.append(info);
       grid.append(card);
     });
