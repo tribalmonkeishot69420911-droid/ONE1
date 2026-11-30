@@ -122,11 +122,11 @@
   .row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .row .pts { font: 700 1.25rem/1 var(--display); font-variant-numeric: tabular-nums; }
   .row.mine { background: rgba(201, 162, 75, .12); border-left: 3px solid var(--brass); }
-  .row.gap { border-bottom: 0; color: var(--muted); padding-block: .25rem; }
+  .row.gap { display: block; border-bottom: 0; color: var(--muted); padding-block: .25rem; }
   .footer { margin-top: 2rem; color: var(--muted); font-size: .9rem; }
 
   /* find players */
-  .find-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: .75rem; align-items: end; }
+  .find-form { display: grid; grid-template-columns: 1fr auto; gap: .75rem; align-items: end; }
   .find-form label { display: grid; gap: .3rem; color: var(--muted); font-size: .95rem; }
   .find-form input {
     width: 100%; padding: .65rem .8rem; border-radius: 8px;
@@ -161,11 +161,8 @@
   <section class="board find" id="find" hidden>
     <h2>Find players</h2>
     <form class="find-form" id="find-form" autocomplete="off">
-      <label>Server ID
-        <input id="find-server" inputmode="numeric" placeholder="Paste a server ID">
-      </label>
       <label>Name
-        <input id="find-name" placeholder="Search by name (optional)">
+        <input id="find-name" placeholder="Search by name">
       </label>
       <button class="btn" type="submit">Search</button>
     </form>
@@ -187,6 +184,7 @@
   // ---------- settings ----------
   const CLIENT_ID = "1567971220333400254";   // your Discord application ID
   const POINTS_URL = "points.json";          // the file the bot keeps up to date
+  const SERVER_ID = "1533555687399886958";  // the server "Find players" searches (leave "" to search every server)
   // -------------------------------
 
   const REDIRECT_URI = location.origin + location.pathname;
@@ -456,28 +454,18 @@
     list.replaceChildren();
     if (!currentData) { note.textContent = ""; return; }
 
-    const serverId = $("find-server").value.trim();
-    const query = $("find-name").value.trim().toLowerCase();
-
-    if (!serverId && !query) {
-      note.textContent = "Paste a server ID, type a name, or both.";
-      return;
-    }
-    if (serverId && !/^\d{15,22}$/.test(serverId)) {
-      note.textContent = "A server ID is a long number, like 123456789012345678.";
-      return;
-    }
-
     let entries = sortedPlayers(currentData);
     let serverName = "";
-    if (serverId) {
-      serverName = (currentData.servers || {})[serverId];
+    if (SERVER_ID) {
+      serverName = (currentData.servers || {})[SERVER_ID];
       if (!serverName) {
-        note.textContent = "That server isn't tracked. The bot has to be in it, and some of its players need points.";
+        note.textContent = "This server isn't tracked yet. The bot has to be in it, and some of its players need points.";
         return;
       }
-      entries = entries.filter(([, p]) => (p.servers || []).includes(serverId));
+      entries = entries.filter(([, p]) => (p.servers || []).includes(SERVER_ID));
     }
+
+    const query = $("find-name").value.trim().toLowerCase();
 
     // place is the spot among everyone being searched, before the name filter
     const matches = entries
