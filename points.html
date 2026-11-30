@@ -37,7 +37,17 @@
     display: flex; align-items: center; justify-content: space-between;
     gap: 1rem; padding: .5rem 0 1.25rem; border-bottom: 1px solid var(--line);
   }
+  .top-left { display: flex; align-items: center; gap: 1rem; min-width: 0; }
   .brand { font: 700 1.6rem/1 var(--display); letter-spacing: .02em; }
+  .my-points {
+    display: flex; align-items: baseline; gap: .4rem;
+    padding: .3rem .9rem; border-radius: 999px;
+    border: 1px solid var(--brass); color: var(--brass);
+  }
+  .my-points[hidden] { display: none; }
+  .my-points strong { font: 700 1.6rem/1 var(--display); font-variant-numeric: tabular-nums; }
+  .my-points span { font-size: .9rem; color: var(--muted); }
+
   .account { display: flex; align-items: center; gap: .75rem; min-width: 0; }
   .chip { display: flex; align-items: center; gap: .5rem; min-width: 0; color: var(--muted); }
   .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14ch; }
@@ -143,7 +153,10 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand">Player points</div>
+    <div class="top-left">
+      <div class="my-points" id="my-points" hidden></div>
+      <div class="brand">Player points</div>
+    </div>
     <div class="account" id="account"></div>
   </header>
 
@@ -184,7 +197,7 @@
   // ---------- settings ----------
   const CLIENT_ID = "1567971220333400254";   // your Discord application ID
   const POINTS_URL = "points.json";          // the file the bot keeps up to date
-  const SERVER_ID = "1533555687399886958";  // the server "Find players" searches (leave "" to search every server)
+  const SERVER_ID = "PASTE_YOUR_SERVER_ID";  // the server "Find players" searches (leave "" to search every server)
   // -------------------------------
 
   const REDIRECT_URI = location.origin + location.pathname;
@@ -337,6 +350,19 @@
     out.type = "button";
     out.addEventListener("click", logout);
     box.append(chip, out);
+  }
+
+  // your points, shown top left next to the title
+  function drawMyPoints(user, data) {
+    const box = $("my-points");
+    box.replaceChildren();
+    const entry = user && data && data.players ? data.players[user.id] : null;
+    if (!entry) { box.hidden = true; return; }
+    box.append(
+      el("strong", "", String(entry.points)),
+      el("span", "", entry.points === 1 ? "point" : "points")
+    );
+    box.hidden = false;
   }
 
   function drawMe(user, data) {
@@ -511,6 +537,7 @@
     }
 
     drawAccount(user);
+    drawMyPoints(user, data);
     $("hero").hidden = !!user;
     $("me").hidden = !user;
     if (user) drawMe(user, data);
