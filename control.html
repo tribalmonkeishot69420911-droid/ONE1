@@ -46,6 +46,11 @@
   .btn.quiet { background: transparent; color: var(--muted); border: 1px solid var(--line); padding: .4rem .8rem; font-weight: 500; }
   .btn.quiet:hover { color: var(--ink); border-color: var(--muted); filter: none; }
 
+  .btn.danger { background: #d92d20; color: #fff; border: 0; padding: .45rem .9rem; font-weight: 600; }
+  .btn.danger:hover { filter: brightness(1.1); }
+  .btn.danger-outline { background: transparent; color: #d92d20; border: 1px solid #d92d20; padding: .4rem .8rem; font-weight: 600; }
+  .btn.danger-outline:hover { background: #d92d20; color: #fff; filter: none; }
+
   form { margin-top: 1.25rem; display: grid; gap: .9rem; }
   label { display: grid; gap: .3rem; color: var(--muted); font-size: .95rem; }
   input[type="text"], input[type="number"] {
@@ -78,7 +83,7 @@
 <main class="wrap">
   <h1 class="page-title">Control</h1>
   <p class="note" style="margin-top:0">Add items to the shop. When you are done, download shop.json and upload it next to points.json and index.html.</p>
-  
+
   <form id="form" autocomplete="off">
     <div class="grid">
       <label>Name
@@ -99,13 +104,14 @@
 
   <section>
     <h2>Items</h2>
-    <p class="note warn" id="dirty" hidden>You have changes that are not live yet. Download shop.json and upload it to your site.</p>
+    <p class="note warn" id="dirty" hidden>You have changes that are not live yet. Removing an item only changes it here. Download shop.json and upload it to your site to make it disappear from the shop.</p>
     <ul id="list"></ul>
     <p class="note" id="size"></p>
     <div class="actions" style="margin-top:.75rem">
       <button class="btn" type="button" id="download">Download shop.json</button>
       <button class="btn quiet" type="button" id="copy">Copy</button>
       <button class="btn quiet" type="button" id="reset">Discard changes</button>
+      <button class="btn danger-outline" type="button" id="clear">Remove all items</button>
     </div>
   </section>
 </main>
@@ -183,9 +189,14 @@
       } else {
         row.append(el("div", "thumb"));
       }
-      const del = el("button", "btn quiet", "Remove");
+      const del = el("button", "btn danger", "Remove");
       del.type = "button";
-      del.addEventListener("click", () => { draft.splice(i, 1); saveDraft(); draw(); });
+      del.addEventListener("click", () => {
+        if (!confirm('Remove "' + it.name + '" from the shop?')) return;
+        draft.splice(i, 1);
+        saveDraft();
+        draw();
+      });
       row.append(el("span", "nm", it.name), priceTag(it.price), del);
       list.append(row);
     });
@@ -260,6 +271,14 @@
     try { await navigator.clipboard.writeText(toJson(draft)); b.textContent = "Copied"; }
     catch (e) { b.textContent = "Couldn't copy"; }
     setTimeout(() => { b.textContent = "Copy"; }, 1500);
+  });
+
+  $("clear").addEventListener("click", () => {
+    if (!draft.length) return;
+    if (!confirm("Remove ALL " + draft.length + " items from the shop?")) return;
+    draft = [];
+    saveDraft();
+    draw();
   });
 
   $("reset").addEventListener("click", () => {
