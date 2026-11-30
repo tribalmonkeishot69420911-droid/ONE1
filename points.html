@@ -61,6 +61,7 @@
     padding: 0 1rem; font: 700 1.15rem/1 var(--display); letter-spacing: .06em;
     border-bottom: 3px solid transparent; margin-bottom: -1px;
   }
+  .nav button[hidden] { display: none; }
   .nav button:hover { color: var(--ink); }
   .nav button[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
 
@@ -169,7 +170,19 @@
 
   /* shop */
   .shop-empty { margin-top: 1.5rem; padding: 3rem 1.5rem; border: 1px dashed var(--line); border-radius: 14px; color: var(--muted); }
+  .shop-empty[hidden] { display: none; }
   .shop-empty strong { display: block; margin-bottom: .25rem; color: var(--ink); font: 700 1.5rem/1.1 var(--display); }
+  .shop-grid {
+    margin-top: 1.5rem; display: grid; gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  }
+  .item { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--paper); display: flex; flex-direction: column; }
+  .item .pic { aspect-ratio: 1 / 1; background: var(--soft); display: block; width: 100%; object-fit: cover; }
+  .item .pic.none { display: grid; place-items: center; color: var(--muted); font: 700 1.1rem/1 var(--display); letter-spacing: .06em; }
+  .item .info { padding: .8rem .9rem 1rem; display: grid; gap: .45rem; }
+  .item .title { font: 700 1.3rem/1.1 var(--display); letter-spacing: .02em; overflow-wrap: anywhere; }
+  .price { display: inline-flex; align-items: center; gap: .4rem; font: 700 1.35rem/1 var(--display); font-variant-numeric: tabular-nums; color: var(--gold); }
+  .price svg { width: 20px; height: 20px; fill: var(--gold-fill); flex: none; }
 
   @media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
 </style>
@@ -227,10 +240,11 @@
   <!-- SHOP -->
   <div class="view" id="view-shop" hidden>
     <h1 class="page-title">Shop</h1>
-    <div class="shop-empty">
+    <div class="shop-empty" id="shop-empty">
       <strong>The shop is empty for now.</strong>
       Items will show up here when they are added.
     </div>
+    <div class="shop-grid" id="shop-grid"></div>
   </div>
 
   <!-- PROFILE -->
@@ -242,6 +256,7 @@
     </section>
     <section id="me" hidden></section>
   </div>
+
 </main>
 
 <script>
@@ -251,6 +266,7 @@
   // ---------- settings ----------
   const CLIENT_ID = "1567971220333400254";   // your Discord application ID
   const POINTS_URL = "points.json";          // the file the bot keeps up to date
+  const SHOP_URL = "shop.json";              // the file control.html makes
   const SERVER_ID = "1533555687399886958";  // the server "Find players" searches (leave "" to search every server)
   // -------------------------------
 
@@ -583,6 +599,65 @@
     });
   }
 
+  // ---------- shop ----------
+  let liveShop = [];   // what shop.json says right now
+
+  const CROWN_SVG =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 7.5l4.8 4.2L12 4l4.7 7.7 4.8-4.2-1.8 10H4.3z"/>' +
+    '<rect x="4.3" y="19.2" width="15.4" height="2" rx=".6"/></svg>';
+
+  function cleanItems(list) {
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter((i) => i && typeof i.name === "string" && Number.isFinite(Number(i.price)))
+      .map((i) => ({
+        id: String(i.id || (Date.now() + "" + Math.random()).replace(".", "")),
+        name: i.name.slice(0, 60),
+        price: Math.max(0, Math.round(Number(i.price))),
+        image: typeof i.image === "string" && (i.image.startsWith("data:image/") || i.image.startsWith("https://")) ? i.image : "",
+      }));
+  }
+
+  async function loadShop() {
+    try {
+      const res = await fetch(SHOP_URL + "?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) return [];
+      const json = await res.json();
+      return cleanItems(Array.isArray(json) ? json : json.items);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function priceTag(price) {
+    const tag = el("span", "price");
+    tag.innerHTML = CROWN_SVG;
+    tag.append(document.createTextNode(String(price)));
+    return tag;
+  }
+
+  function drawShop(items) {
+    const grid = $("shop-grid");
+    grid.replaceChildren();
+    $("shop-empty").hidden = items.length > 0;
+    items.forEach((it) => {
+      const card = el("div", "item");
+      if (it.image) {
+        const img = el("img", "pic");
+        img.alt = it.name;
+        img.loading = "lazy";
+        img.src = it.image;
+        card.append(img);
+      } else {
+        card.append(el("div", "pic none", "No image"));
+      }
+      const info = el("div", "info");
+      info.append(el("div", "title", it.name), priceTag(it.price));
+      card.append(info);
+      grid.append(card);
+    });
+  }
+
   // ---------- start ----------
   async function main() {
     showNotice("");
@@ -620,6 +695,9 @@
     currentUser = user;
     $("find").hidden = !data;
     runSearch();
+
+    liveShop = await loadShop();
+    drawShop(liveShop);
 
     showView(read(VIEW_KEY) || "profile");
   }
