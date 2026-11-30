@@ -193,14 +193,14 @@
 
   /* league cards + popup */
   .league-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
-  .league { position: relative; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: #000; overflow: hidden; text-align: left; color: #fff; display: block; width: 100%; }
+  .league { padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); overflow: hidden; text-align: left; color: var(--ink); display: block; width: 100%; }
   .league:hover { border-color: var(--muted); }
   .league .ban { aspect-ratio: 3 / 1; width: 100%; object-fit: cover; background: #000; display: block; }
   .league .ban.none { background: #000; }
-  .league .over { position: absolute; inset: 0; display: flex; align-items: center; gap: .6rem; padding: .5rem .7rem; }
-  .league .lg { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--soft); flex: none; display: block; border: 1px solid rgba(255, 255, 255, .85); }
-  .league .lg.none { background: rgba(255, 255, 255, .15); }
-  .league .lname { font: 700 1.3rem/1.1 var(--display); letter-spacing: .02em; overflow-wrap: anywhere; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+  .league .over { display: flex; align-items: center; gap: .6rem; padding: .5rem .7rem; }
+  .league .lg { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--soft); flex: none; display: block; border: 1px solid var(--line); }
+  .league .lg.none { background: var(--soft); }
+  .league .lname { font: 700 1.2rem/1.1 var(--display); letter-spacing: .02em; overflow-wrap: anywhere; }
   dialog.lpop { border: 0; border-radius: 12px; padding: 0; width: min(520px, 92vw); color: var(--ink); background: var(--paper); overflow: hidden; }
   dialog.lpop::backdrop { background: rgba(17, 20, 24, .55); }
   .lpop .ban { aspect-ratio: 3 / 1; width: 100%; object-fit: cover; background: var(--soft); display: block; }
@@ -230,6 +230,7 @@
     </div>
     <nav class="nav" id="nav" aria-label="Pages">
       <button type="button" data-view="leagues">LEAGUES</button>
+      <button type="button" data-view="browse">BROWSE</button>
       <button type="button" data-view="shop">SHOP</button>
       <button type="button" data-view="profile">PROFILE</button>
     </nav>
@@ -246,9 +247,14 @@
     <h1 class="page-title">Leagues</h1>
 
     <section class="board" id="leagues-wrap" hidden>
-      <h2>All leagues</h2>
       <div class="league-grid" id="league-grid"></div>
     </section>
+    <p class="empty" id="leagues-empty" hidden>No leagues have been added yet.</p>
+  </div>
+
+  <!-- BROWSE -->
+  <div class="view" id="view-browse" hidden>
+    <h1 class="page-title">Browse</h1>
 
     <section class="board find" id="find" hidden>
       <h2>Find players</h2>
@@ -313,7 +319,7 @@
   const EXPIRY_KEY = "discord_token_expires";
   const STATE_KEY = "discord_oauth_state";
   const VIEW_KEY = "points_view";
-  const VIEWS = ["leagues", "shop", "profile"];
+  const VIEWS = ["leagues", "browse", "shop", "profile"];
 
   const $ = (id) => document.getElementById(id);
 
@@ -333,7 +339,7 @@
     box.hidden = !text;
   }
 
-  // ---------- pages (LEAGUES / SHOP / PROFILE) ----------
+  // ---------- pages (LEAGUES / BROWSE / SHOP / PROFILE) ----------
   function showView(name) {
     if (!VIEWS.includes(name)) name = "profile";
     store(VIEW_KEY, name);
@@ -690,6 +696,7 @@
     const grid = $("league-grid");
     grid.replaceChildren();
     $("leagues-wrap").hidden = !leagues.length;
+    $("leagues-empty").hidden = leagues.length > 0;
     leagues.forEach((lg) => {
       const card = el("button", "league");
       card.type = "button";
