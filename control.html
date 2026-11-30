@@ -60,6 +60,15 @@
   .status.bad { border-color: #d92d20; color: #b42318; background: #fef3f2; }
   .btn:disabled { opacity: .6; cursor: default; filter: none; }
 
+  .lrow { display: grid; grid-template-columns: 56px 1fr auto; gap: .8rem; align-items: center; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+  .lrow .logo { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: var(--soft); display: block; }
+  .lrow .meta { min-width: 0; }
+  .lrow .nm { overflow-wrap: anywhere; font-weight: 600; display: block; }
+  .lrow .inv { color: var(--muted); font-size: .85rem; text-transform: none; overflow-wrap: anywhere; }
+  .banner-preview { width: 100%; max-width: 360px; aspect-ratio: 3 / 1; border-radius: 12px; border: 1px dashed var(--line); background: var(--soft); object-fit: cover; display: block; }
+  .logo-preview { width: 72px; height: 72px; border-radius: 50%; border: 1px dashed var(--line); background: var(--soft); object-fit: cover; display: block; }
+  #l-invite { text-transform: none; }
+
   form { margin-top: 1.25rem; display: grid; gap: .9rem; }
   label { display: grid; gap: .3rem; color: var(--muted); font-size: .95rem; }
   input[type="text"], input[type="number"] {
@@ -152,6 +161,40 @@
       <button class="btn danger-outline" type="button" id="clear">Remove all items</button>
     </div>
   </section>
+  <section id="leagues-section">
+    <h2>Leagues</h2>
+    <p class="note" style="margin-top:0">Add a league with a logo, a banner and a Discord invite. On the site, people click the league to see it and join with the invite.</p>
+    <form id="lform" autocomplete="off">
+      <div class="grid" style="grid-template-columns: 1fr 1fr;">
+        <label>League name
+          <input type="text" id="l-name" maxlength="60" placeholder="League name" required>
+        </label>
+        <label>Discord invite link
+          <input type="text" id="l-invite" placeholder="https://discord.gg/yourcode" spellcheck="false" required>
+        </label>
+      </div>
+      <label>Logo
+        <input type="file" id="l-logo" accept="image/*">
+      </label>
+      <img class="logo-preview" id="l-logo-prev" alt="" hidden>
+      <label>Banner
+        <input type="file" id="l-banner" accept="image/*">
+      </label>
+      <img class="banner-preview" id="l-banner-prev" alt="" hidden>
+      <div class="actions">
+        <button class="btn" type="submit">Add league</button>
+      </div>
+    </form>
+
+    <h2 style="margin-top:1.75rem">League list</h2>
+    <p class="note warn" id="dirty-l" hidden>You have changes that are not live yet. Press Publish to site to send them.</p>
+    <ul id="llist"></ul>
+    <p class="status" id="status-l" role="status" hidden></p>
+    <div class="actions" style="margin-top:.75rem">
+      <button class="btn" type="button" id="publish-l">Publish to site</button>
+      <button class="btn quiet" type="button" id="reset-l">Discard league changes</button>
+    </div>
+  </section>
 </main>
 
 <script>
@@ -181,6 +224,11 @@
   let live = [];
   let draft = [];
   let pendingImage = "";
+  const LDRAFT_KEY = "leagues_draft";
+  let liveL = [];
+  let draftL = [];
+  let pendingLogo = "";
+  let pendingBanner = "";
 
   function cleanItems(list) {
     if (!Array.isArray(list)) return [];
@@ -206,6 +254,48 @@
   }
 
   const toJson = (items) => JSON.stringify({ items }, null, 2);
+  const toJsonL = (leagues) => JSON.stringify({ leagues }, null, 2);
+  const INVITE_RE = /^https:\/\/(discord\.gg|discord\.com\/invite|discordapp\.com\/invite)\/[A-Za-z0-9-]+\/?$/i;
+
+  function normalizeInvite(text) {
+    let t = String(text || "").trim();
+    if (/^(discord\.gg|discord\.com\/invite)\//i.test(t)) t = "https://" + t;
+    return INVITE_RE.test(t) ? t : "";
+  }
+  const okImg = (v) => typeof v === "string" && (v.startsWith("data:image/") || v.startsWith("https://")) ? v : "";
+
+  function cleanLeagues(list) {
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter((l) => l && typeof l.name === "string" && normalizeInvite(l.invite))
+      .map((l) => ({
+        id: String(l.id || (Date.now() + "" + Math.random()).replace(".", "")),
+        name: l.name.slice(0, 60),
+        invite: normalizeInvite(l.invite),
+        logo: okImg(l.logo),
+        banner: okImg(l.banner),
+      }));
+  }
+
+  async function loadLiveLeagues() {
+    try {
+      const res = await fetch("leagues.json?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) return [];
+      const json = await res.json();
+      return cleanLeagues(Array.isArray(json) ? json : json.leagues);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  const shopDirty = () => toJson(draft) !== toJson(live);
+  const leaguesDirty = () => toJsonL(draftL) !== toJsonL(liveL);
+  function updateDirty() {
+    const any = shopDirty() || leaguesDirty();
+    $("dirty").hidden = !any;
+    $("dirty-l").hidden = !any;
+  }
+  const saveDraftL = () => lstore(LDRAFT_KEY, JSON.stringify(draftL));
   const saveDraft = () => lstore(DRAFT_KEY, JSON.stringify(draft));
 
   function priceTag(price) {
@@ -243,11 +333,41 @@
     const json = toJson(draft);
     const kb = Math.max(1, Math.round(new Blob([json]).size / 1024));
     $("size").textContent = draft.length + (draft.length === 1 ? " item" : " items") + ", about " + kb + " KB";
-    $("dirty").hidden = json === toJson(live);
+    updateDirty();
+  }
+
+  function drawLeagues() {
+    const list = $("llist");
+    list.replaceChildren();
+    if (!draftL.length) list.append(el("li", "note", "No leagues yet."));
+    draftL.forEach((lg, i) => {
+      const row = el("li", "lrow");
+      if (lg.logo) {
+        const img = el("img", "logo");
+        img.alt = "";
+        img.src = lg.logo;
+        row.append(img);
+      } else {
+        row.append(el("div", "logo"));
+      }
+      const meta = el("div", "meta");
+      meta.append(el("span", "nm", lg.name), el("span", "inv", lg.invite));
+      const del = el("button", "btn danger", "Remove");
+      del.type = "button";
+      del.addEventListener("click", () => {
+        if (!confirm('Remove "' + lg.name + '" from the leagues?')) return;
+        draftL.splice(i, 1);
+        saveDraftL();
+        drawLeagues();
+      });
+      row.append(meta, del);
+      list.append(row);
+    });
+    updateDirty();
   }
 
   // shrink the picked picture so shop.json stays small
-  function fileToDataUrl(file, max) {
+  function fileToDataUrl(file, max, type) {
     return new Promise((resolve, reject) => {
       const url = URL.createObjectURL(file);
       const img = new Image();
@@ -258,11 +378,13 @@
         const c = document.createElement("canvas");
         c.width = w; c.height = h;
         const ctx = c.getContext("2d");
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, w, h);
+        if (type !== "png") {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+        }
         ctx.drawImage(img, 0, 0, w, h);
         URL.revokeObjectURL(url);
-        resolve(c.toDataURL("image/jpeg", 0.82));
+        resolve(type === "png" ? c.toDataURL("image/png") : c.toDataURL("image/jpeg", 0.82));
       };
       img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad image")); };
       img.src = url;
@@ -352,10 +474,12 @@
     if (!c.token) $("settings").open = true;
   }
   function showStatus(text, kind) {
-    const box = $("status");
-    box.textContent = text;
-    box.className = "status" + (kind ? " " + kind : "");
-    box.hidden = !text;
+    ["status", "status-l"].forEach((id) => {
+      const box = $(id);
+      box.textContent = text;
+      box.className = "status" + (kind ? " " + kind : "");
+      box.hidden = !text;
+    });
   }
   function toBase64(str) {
     const bytes = new TextEncoder().encode(str);
@@ -380,6 +504,31 @@
     return res;
   }
 
+  function apiUrl(c, path) {
+    return "https://api.github.com/repos/" + encodeURIComponent(c.owner) + "/" + encodeURIComponent(c.repo) +
+      "/contents/" + path.split("/").map(encodeURIComponent).join("/");
+  }
+
+  // send one file to the repo (creates it or replaces it)
+  async function publishOne(c, path, text, message) {
+    const base = apiUrl(c, path);
+    const content = toBase64(text);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let sha;
+      const get = await gh(base + "?ref=" + encodeURIComponent(c.branch), c.token);
+      if (get.status === 200) sha = (await get.json()).sha;
+      else if (get.status !== 404) throw await explain(get);
+
+      const put = await gh(base, c.token, {
+        method: "PUT",
+        body: JSON.stringify({ message, content, branch: c.branch, ...(sha ? { sha } : {}) }),
+      });
+      if (put.ok) return;
+      if (put.status === 409 && attempt === 0) continue; // file changed meanwhile, try once more
+      throw await explain(put);
+    }
+  }
+
   async function publish() {
     const c = loadCfg();
     if (!c.token || !c.owner || !c.repo) {
@@ -387,50 +536,35 @@
       showStatus("Add your GitHub username, repository and token in Publish settings first.", "bad");
       return;
     }
-    const btn = $("publish");
-    btn.disabled = true;
-    btn.textContent = "Publishing...";
+    const doShop = shopDirty();
+    const doLeagues = leaguesDirty();
+    if (!doShop && !doLeagues) {
+      showStatus("Nothing to publish. Everything is already live.", "ok");
+      return;
+    }
+    const btns = [$("publish"), $("publish-l")];
+    btns.forEach((b) => { b.disabled = true; b.textContent = "Publishing..."; });
     showStatus("");
 
-    const base = "https://api.github.com/repos/" + encodeURIComponent(c.owner) + "/" + encodeURIComponent(c.repo) +
-      "/contents/" + c.path.split("/").map(encodeURIComponent).join("/");
-    const content = toBase64(toJson(draft));
-
+    const dir = c.path.includes("/") ? c.path.slice(0, c.path.lastIndexOf("/") + 1) : "";
     try {
-      for (let attempt = 0; attempt < 2; attempt++) {
-        // find the file's current version, if it exists
-        let sha;
-        const get = await gh(base + "?ref=" + encodeURIComponent(c.branch), c.token);
-        if (get.status === 200) {
-          sha = (await get.json()).sha;
-        } else if (get.status !== 404) {
-          throw await explain(get);
-        }
-
-        const put = await gh(base, c.token, {
-          method: "PUT",
-          body: JSON.stringify({
-            message: "Update shop from control panel",
-            content,
-            branch: c.branch,
-            ...(sha ? { sha } : {}),
-          }),
-        });
-        if (put.ok) {
-          live = draft.map((i) => ({ ...i }));
-          ldrop(DRAFT_KEY);
-          draw();
-          showStatus("Published. The shop updates in about a minute once GitHub finishes its build. Hard refresh the site with Ctrl+F5.", "ok");
-          return;
-        }
-        if (put.status === 409 && attempt === 0) continue; // file changed meanwhile, try once more
-        throw await explain(put);
+      if (doShop) {
+        await publishOne(c, c.path, toJson(draft), "Update shop from control panel");
+        live = draft.map((i) => ({ ...i }));
+        ldrop(DRAFT_KEY);
+        draw();
       }
+      if (doLeagues) {
+        await publishOne(c, dir + "leagues.json", toJsonL(draftL), "Update leagues from control panel");
+        liveL = draftL.map((l) => ({ ...l }));
+        ldrop(LDRAFT_KEY);
+        drawLeagues();
+      }
+      showStatus("Published. The site updates in about a minute once GitHub finishes its build. Hard refresh the site with Ctrl+F5.", "ok");
     } catch (err) {
       showStatus(err instanceof Error && err.message ? err.message : "Couldn't reach GitHub. Check your internet and try again.", "bad");
     } finally {
-      btn.disabled = false;
-      btn.textContent = "Publish to site";
+      btns.forEach((b) => { b.disabled = false; b.textContent = "Publish to site"; });
     }
   }
 
@@ -457,6 +591,55 @@
     showStatus("Settings saved on this device.", "ok");
   });
   $("publish").addEventListener("click", publish);
+  $("publish-l").addEventListener("click", publish);
+
+  function pickImage(inputId, prevId, max, type, setter) {
+    $(inputId).addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      setter("");
+      $(prevId).hidden = true;
+      if (!file) return;
+      try {
+        const url = await fileToDataUrl(file, max, type);
+        setter(url);
+        $(prevId).src = url;
+        $(prevId).hidden = false;
+      } catch (err) {
+        alert("That image couldn't be read. Try a different one.");
+      }
+    });
+  }
+  pickImage("l-logo", "l-logo-prev", 160, "png", (v) => { pendingLogo = v; });
+  pickImage("l-banner", "l-banner-prev", 900, "jpeg", (v) => { pendingBanner = v; });
+
+  $("lform").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = $("l-name").value.trim();
+    const invite = normalizeInvite($("l-invite").value);
+    if (!name) return;
+    if (!invite) {
+      alert("That invite link doesn't look right. Use a link like https://discord.gg/yourcode");
+      return;
+    }
+    const nums = draftL.concat(liveL).map((l) => Number(l.id)).filter((n) => Number.isInteger(n) && n < 100000);
+    const used = Number(lread("league_last_id") || 0);
+    const n = Math.max(used, nums.length ? Math.max(...nums) : 0) + 1;
+    lstore("league_last_id", String(n));
+    draftL.push({ id: String(n), name: name.slice(0, 60), invite, logo: pendingLogo, banner: pendingBanner });
+    saveDraftL();
+    e.target.reset();
+    pendingLogo = "";
+    pendingBanner = "";
+    $("l-logo-prev").hidden = true;
+    $("l-banner-prev").hidden = true;
+    drawLeagues();
+  });
+
+  $("reset-l").addEventListener("click", () => {
+    draftL = liveL.map((l) => ({ ...l }));
+    ldrop(LDRAFT_KEY);
+    drawLeagues();
+  });
 
   (async () => {
     live = await loadLive();
@@ -464,6 +647,11 @@
     try { saved = JSON.parse(lread(DRAFT_KEY) || "null"); } catch (e) {}
     draft = saved ? cleanItems(saved) : live.map((i) => ({ ...i }));
     draw();
+    liveL = await loadLiveLeagues();
+    let savedL = null;
+    try { savedL = JSON.parse(lread(LDRAFT_KEY) || "null"); } catch (e) {}
+    draftL = savedL ? cleanLeagues(savedL) : liveL.map((l) => ({ ...l }));
+    drawLeagues();
     fillCfg();
   })();
 })();
