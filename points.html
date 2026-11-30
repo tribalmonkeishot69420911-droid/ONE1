@@ -201,15 +201,24 @@
   .league .lg { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--soft); flex: none; display: block; border: 1px solid var(--line); }
   .league .lg.none { background: var(--soft); }
   .league .lname { font: 700 1.2rem/1.1 var(--display); letter-spacing: .02em; overflow-wrap: anywhere; }
-  dialog.lpop { border: 0; border-radius: 12px; padding: 0; width: min(520px, 92vw); color: var(--ink); background: var(--paper); overflow: hidden; }
-  dialog.lpop::backdrop { background: rgba(17, 20, 24, .55); }
-  .lpop .ban { aspect-ratio: 3 / 1; width: 100%; object-fit: cover; background: var(--soft); display: block; }
+  dialog.lpop { border: 0; padding: 0; margin: 0; inset: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; border-radius: 0; color: var(--ink); background: var(--paper); overflow: auto; }
+  dialog.lpop::backdrop { background: #fff; }
+  .lpop .x { position: fixed; top: .9rem; right: .9rem; z-index: 5; border: 0; border-radius: 999px; width: 44px; height: 44px; background: rgba(17, 20, 24, .85); color: #fff; font: 700 1.4rem/1 var(--display); }
+  .lpop .x:hover { background: var(--ink); }
+  .lpop .ban { aspect-ratio: 3 / 1; width: 100%; max-height: 42vh; object-fit: cover; background: #000; display: block; }
   .lpop .ban.none { background: #000; }
-  .lpop .body { padding: 0 1.25rem 1.25rem; }
-  .lpop .lg { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; background: var(--soft); border: 2px solid var(--paper); margin-top: -42px; display: block; position: relative; }
-  .lpop h2 { margin: .5rem 0 1rem; font: 700 2rem/1.05 var(--display); letter-spacing: .02em; overflow-wrap: anywhere; }
+  .lpop .body { max-width: 860px; margin: 0 auto; padding: 0 1.25rem 4rem; }
+  .lpop .lg { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; background: var(--soft); border: 2px solid var(--paper); margin-top: -48px; display: block; position: relative; }
+  .lpop h2 { margin: .6rem 0 1rem; font: 700 clamp(2.5rem, 8vw, 4.25rem)/.95 var(--display); letter-spacing: .01em; overflow-wrap: anywhere; }
+  .lpop h3 { margin: 2rem 0 .6rem; font: 700 1.75rem/1.1 var(--display); letter-spacing: .02em; }
   .lpop .acts { display: flex; gap: .6rem; flex-wrap: wrap; }
   .lpop a.btn { text-decoration: none; display: inline-block; text-align: center; }
+  .tickets { display: grid; gap: .6rem; }
+  .ticket { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem 1rem; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; background: var(--paper); }
+  .ticket:hover { border-color: var(--muted); }
+  .ticket strong { font: 700 1.3rem/1.1 var(--display); letter-spacing: .02em; overflow-wrap: anywhere; }
+  .ticket span { color: var(--blurple); font-weight: 600; white-space: nowrap; }
+  .no-tickets { color: var(--muted); }
 
   @media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
 </style>
@@ -651,7 +660,17 @@
     const okImg = (v) => typeof v === "string" && (v.startsWith("data:image/") || v.startsWith("https://")) ? v : "";
     return list
       .filter((l) => l && typeof l.name === "string" && typeof l.invite === "string" && INVITE_RE.test(l.invite))
-      .map((l) => ({ id: String(l.id || ""), name: l.name.slice(0, 60), invite: l.invite, logo: okImg(l.logo), banner: okImg(l.banner) }));
+      .map((l) => ({
+        id: String(l.id || ""),
+        name: l.name.slice(0, 60),
+        invite: l.invite,
+        logo: okImg(l.logo),
+        banner: okImg(l.banner),
+        tickets: (Array.isArray(l.tickets) ? l.tickets : [])
+          .filter((t) => t && typeof t.label === "string" && typeof t.url === "string" && /^https:\/\/\S+$/.test(t.url) && t.url.length <= 500)
+          .slice(0, 10)
+          .map((t) => ({ label: t.label.slice(0, 40), url: t.url })),
+      }));
   }
 
   async function loadLeagues() {
@@ -677,19 +696,41 @@
   function openLeague(lg) {
     const inner = $("lpop-inner");
     inner.replaceChildren();
+
+    const x = el("button", "x", "\u00d7");
+    x.type = "button";
+    x.setAttribute("aria-label", "Close");
+    x.addEventListener("click", () => $("lpop").close());
+
     const body = el("div", "body");
     const join = el("a", "btn", "Join with invite");
     join.href = lg.invite;
     join.target = "_blank";
     join.rel = "noopener noreferrer";
-    const close = el("button", "btn quiet", "Close");
-    close.type = "button";
-    close.addEventListener("click", () => $("lpop").close());
     const acts = el("div", "acts");
-    acts.append(join, close);
+    acts.append(join);
     body.append(leagueImg("lg", lg.logo, ""), el("h2", "", lg.name), acts);
-    inner.append(leagueImg("ban", lg.banner, ""), body);
+
+    body.append(el("h3", "", "Tickets"));
+    const tickets = lg.tickets || [];
+    if (!tickets.length) {
+      body.append(el("p", "no-tickets", "No tickets have been added yet."));
+    } else {
+      const list = el("div", "tickets");
+      tickets.forEach((t) => {
+        const a = el("a", "ticket");
+        a.href = t.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.append(el("strong", "", t.label), el("span", "", "Open"));
+        list.append(a);
+      });
+      body.append(list);
+    }
+
+    inner.append(x, leagueImg("ban", lg.banner, ""), body);
     $("lpop").showModal();
+    $("lpop").scrollTop = 0;
   }
 
   function drawLeagueCards(leagues) {
@@ -856,7 +897,6 @@
   document.querySelectorAll("#nav button").forEach((b) => {
     b.addEventListener("click", () => showView(b.dataset.view));
   });
-  $("lpop").addEventListener("click", (e) => { if (e.target === $("lpop")) $("lpop").close(); });
   $("hero-login").addEventListener("click", startLogin);
   $("find-form").addEventListener("submit", (e) => { e.preventDefault(); runSearch(); });
   $("find-name").addEventListener("input", runSearch);
