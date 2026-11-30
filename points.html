@@ -9,48 +9,68 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --ink: #0d1520;
-    --panel: #15202e;
-    --line: #243246;
-    --chalk: #ece9df;
-    --muted: #8f9bad;
-    --brass: #c9a24b;
+    --paper: #ffffff;
+    --ink: #111418;
+    --muted: #5b6472;
+    --line: #e3e6eb;
+    --soft: #f4f5f7;
+    --gold: #8a6a1c;
+    --gold-fill: #c9a24b;
     --blurple: #5865f2;
     --display: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
     --body: "Barlow", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   }
   * { box-sizing: border-box; }
-  html { background: var(--ink); }
+  html { background: var(--paper); }
   body {
     margin: 0;
-    color: var(--chalk);
-    background: var(--ink);
+    color: var(--ink);
+    background: var(--paper);
     font: 400 1.0625rem/1.5 var(--body);
   }
+  body, button, input { text-transform: uppercase; }
   button { font: inherit; cursor: pointer; }
-  :focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
-
-  .wrap { max-width: 860px; margin: 0 auto; padding: 1.25rem 1.25rem 4rem; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
   /* top bar */
-  .top {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 1rem; padding: .5rem 0 1.25rem; border-bottom: 1px solid var(--line);
+  .bar { position: sticky; top: 0; z-index: 10; background: var(--paper); border-bottom: 1px solid var(--line); }
+  .bar-inner {
+    max-width: 860px; margin: 0 auto; padding: 0 1.25rem;
+    display: flex; align-items: center; gap: 1.5rem; min-height: 64px;
   }
-  .top-left { display: flex; align-items: center; gap: 1rem; min-width: 0; }
-  .brand { font: 700 1.6rem/1 var(--display); letter-spacing: .02em; }
+  .top-left { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+  .brand { font: 700 1.6rem/1 var(--display); letter-spacing: .02em; white-space: nowrap; }
   .my-points {
-    display: flex; align-items: baseline; gap: .4rem;
-    padding: .3rem .9rem; border-radius: 999px;
-    border: 1px solid var(--brass); color: var(--brass);
+    display: flex; align-items: center; gap: .45rem;
+    padding: .3rem .85rem .3rem .65rem; border-radius: 999px;
+    background: var(--ink); color: #fff;
   }
   .my-points[hidden] { display: none; }
-  .my-points strong { font: 700 1.6rem/1 var(--display); font-variant-numeric: tabular-nums; }
-  .my-points span { font-size: .9rem; color: var(--muted); }
+  .my-points .crown { width: 22px; height: 22px; fill: #fff; flex: none; }
+  .my-points strong { font: 700 1.4rem/1 var(--display); font-variant-numeric: tabular-nums; }
+  .my-points span { font-size: .85rem; color: #c9ced6; }
 
-  .account { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+  .nav { display: flex; align-self: stretch; gap: .25rem; margin-left: auto; }
+  .nav button {
+    border: 0; background: transparent; color: var(--muted);
+    padding: 0 1rem; font: 700 1.15rem/1 var(--display); letter-spacing: .06em;
+    border-bottom: 3px solid transparent; margin-bottom: -1px;
+  }
+  .nav button:hover { color: var(--ink); }
+  .nav button[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
+
+  .account { display: flex; align-items: center; gap: .6rem; min-width: 0; }
   .chip { display: flex; align-items: center; gap: .5rem; min-width: 0; color: var(--muted); }
-  .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14ch; }
+  .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 12ch; }
+
+  @media (max-width: 720px) {
+    .bar-inner { flex-wrap: wrap; gap: .25rem 1rem; padding-top: .6rem; }
+    .nav { order: 3; width: 100%; margin-left: 0; min-height: 44px; }
+    .nav button { flex: 1; padding: 0 .5rem; }
+    .account { margin-left: auto; }
+  }
+
+  .wrap { max-width: 860px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
 
   .btn {
     border: 0; border-radius: 8px; padding: .65rem 1.1rem;
@@ -61,42 +81,37 @@
     background: transparent; color: var(--muted);
     border: 1px solid var(--line); padding: .4rem .8rem; font-weight: 500;
   }
-  .btn.quiet:hover { color: var(--chalk); border-color: var(--muted); filter: none; }
+  .btn.quiet:hover { color: var(--ink); border-color: var(--muted); filter: none; }
 
   .avatar { border-radius: 50%; background: var(--line); object-fit: cover; display: block; }
 
   .notice {
-    margin: 1.25rem 0 0; padding: .75rem 1rem; border-radius: 8px;
-    border: 1px solid var(--line); background: var(--panel); color: var(--chalk);
+    margin: 0 0 1.25rem; padding: .75rem 1rem; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--soft); color: var(--ink);
   }
-  .notice[hidden] { display: none; }
+  .notice[hidden], .view[hidden] { display: none; }
 
-  /* logged-out hero */
-  .hero { padding: 3rem 0 2.5rem; }
-  .hero h1 {
-    margin: 0 0 .75rem; font: 700 clamp(2.75rem, 9vw, 5rem)/.95 var(--display);
-    letter-spacing: .01em;
-  }
+  h1.page-title { margin: 0 0 .5rem; font: 700 clamp(2.5rem, 8vw, 4.25rem)/.95 var(--display); letter-spacing: .01em; }
+
+  /* logged-out profile */
+  .hero { padding: 2.5rem 0 1.5rem; }
   .hero p { margin: 0 0 1.5rem; max-width: 38ch; color: var(--muted); }
 
   /* player card */
-  .card {
-    margin-top: 2rem; padding: 1.5rem; border-radius: 14px;
-    background: var(--panel); border: 1px solid var(--line);
-  }
+  .card { margin-top: 1rem; padding: 1.5rem; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); }
   .who { display: flex; align-items: center; gap: 1rem; }
-  .who .avatar { box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--brass); }
+  .who .avatar { box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--gold-fill); }
   .who h2 { margin: 0; font: 700 1.75rem/1.1 var(--display); letter-spacing: .02em; overflow-wrap: anywhere; }
   .rank {
     display: inline-block; margin-top: .35rem; padding: .1rem .65rem;
-    border-radius: 999px; border: 1px solid var(--brass); color: var(--brass);
+    border-radius: 999px; border: 1px solid var(--gold); color: var(--gold);
     font-weight: 600; font-size: .95rem;
   }
 
   .score { margin: 1.5rem 0 .25rem; display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
   .score strong {
     font: 700 clamp(4.5rem, 20vw, 8.5rem)/.85 var(--display);
-    color: var(--brass); font-variant-numeric: tabular-nums;
+    color: var(--ink); font-variant-numeric: tabular-nums;
   }
   .score span { color: var(--muted); font-size: 1.25rem; }
   .place { margin: 0 0 1.5rem; color: var(--muted); }
@@ -104,7 +119,7 @@
   .progress-labels { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .4rem; font-size: .95rem; }
   .progress-labels .to-go { color: var(--muted); }
   .track { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
-  .fill { height: 100%; border-radius: 5px; background: var(--brass); transition: width .6s ease; }
+  .fill { height: 100%; border-radius: 5px; background: var(--gold-fill); transition: width .6s ease; }
 
   .stats {
     margin: 1.75rem 0 0; display: grid; gap: 0 2.5rem;
@@ -119,8 +134,9 @@
 
   .empty { margin: 1.25rem 0 0; color: var(--muted); max-width: 46ch; }
 
-  /* leaderboard */
-  .board { margin-top: 3rem; }
+  /* leagues */
+  .board { margin-top: 2.5rem; }
+  .board:first-of-type { margin-top: 1.5rem; }
   .board h2 { margin: 0 0 .75rem; font: 700 1.75rem/1.1 var(--display); letter-spacing: .02em; }
   .board ol { list-style: none; margin: 0; padding: 0; }
   .row {
@@ -131,64 +147,97 @@
   .row .pos { font: 700 1.25rem/1 var(--display); color: var(--muted); font-variant-numeric: tabular-nums; }
   .row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .row .pts { font: 700 1.25rem/1 var(--display); font-variant-numeric: tabular-nums; }
-  .row.mine { background: rgba(201, 162, 75, .12); border-left: 3px solid var(--brass); }
+  .row.mine { background: rgba(201, 162, 75, .16); border-left: 3px solid var(--gold-fill); }
   .row.gap { display: block; border-bottom: 0; color: var(--muted); padding-block: .25rem; }
   .footer { margin-top: 2rem; color: var(--muted); font-size: .9rem; }
 
-  /* find players */
   .find-form { display: grid; grid-template-columns: 1fr auto; gap: .75rem; align-items: end; }
   .find-form label { display: grid; gap: .3rem; color: var(--muted); font-size: .95rem; }
   .find-form input {
     width: 100%; padding: .65rem .8rem; border-radius: 8px;
-    border: 1px solid var(--line); background: var(--panel); color: var(--chalk);
+    border: 1px solid var(--line); background: var(--paper); color: var(--ink);
     font: inherit;
   }
-  .find-form input::placeholder { color: #5f6b7d; }
+  .find-form input::placeholder { color: #8b93a1; }
   .find-note { margin: .9rem 0 .5rem; color: var(--muted); min-height: 1.5em; }
   @media (max-width: 640px) { .find-form { grid-template-columns: 1fr; } }
+
+  /* shop */
+  .shop-empty { margin-top: 1.5rem; padding: 3rem 1.5rem; border: 1px dashed var(--line); border-radius: 14px; color: var(--muted); }
+  .shop-empty strong { display: block; margin-bottom: .25rem; color: var(--ink); font: 700 1.5rem/1.1 var(--display); }
 
   @media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
+<header class="bar">
+  <div class="bar-inner">
     <div class="top-left">
-      <div class="my-points" id="my-points" hidden></div>
+      <div class="my-points" id="my-points" hidden>
+        <svg class="crown" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M2.5 7.5l4.8 4.2L12 4l4.7 7.7 4.8-4.2-1.8 10H4.3z"/>
+          <rect x="4.3" y="19.2" width="15.4" height="2" rx=".6"/>
+        </svg>
+        <strong id="my-points-num">0</strong>
+        <span id="my-points-label">points</span>
+      </div>
       <div class="brand">Player points</div>
     </div>
+    <nav class="nav" id="nav" aria-label="Pages">
+      <button type="button" data-view="leagues">LEAGUES</button>
+      <button type="button" data-view="shop">SHOP</button>
+      <button type="button" data-view="profile">PROFILE</button>
+    </nav>
     <div class="account" id="account"></div>
-  </header>
+  </div>
+</header>
 
+<main class="wrap">
   <p class="notice" id="notice" role="status" hidden></p>
   <noscript><p class="notice">This page needs JavaScript to log in with Discord.</p></noscript>
 
-  <section class="hero" id="hero" hidden>
-    <h1>See your points</h1>
-    <p>Log in with Discord to see your points, your rank and how far you are from the next one.</p>
-    <button class="btn" id="hero-login" type="button">Log in with Discord</button>
-  </section>
+  <!-- LEAGUES -->
+  <div class="view" id="view-leagues" hidden>
+    <h1 class="page-title">Leagues</h1>
 
-  <section id="me" hidden></section>
+    <section class="board find" id="find" hidden>
+      <h2>Find players</h2>
+      <form class="find-form" id="find-form" autocomplete="off">
+        <label>Name
+          <input id="find-name" placeholder="Search by name">
+        </label>
+        <button class="btn" type="submit">Search</button>
+      </form>
+      <p class="find-note" id="find-note" role="status"></p>
+      <ol id="find-list"></ol>
+    </section>
 
-  <section class="board find" id="find" hidden>
-    <h2>Find players</h2>
-    <form class="find-form" id="find-form" autocomplete="off">
-      <label>Name
-        <input id="find-name" placeholder="Search by name">
-      </label>
-      <button class="btn" type="submit">Search</button>
-    </form>
-    <p class="find-note" id="find-note" role="status"></p>
-    <ol id="find-list"></ol>
-  </section>
+    <section class="board" id="board" hidden>
+      <h2>Top 10</h2>
+      <ol id="board-list"></ol>
+      <p class="footer" id="updated"></p>
+    </section>
+  </div>
 
-  <section class="board" id="board" hidden>
-    <h2>Top 10</h2>
-    <ol id="board-list"></ol>
-    <p class="footer" id="updated"></p>
-  </section>
-</div>
+  <!-- SHOP -->
+  <div class="view" id="view-shop" hidden>
+    <h1 class="page-title">Shop</h1>
+    <div class="shop-empty">
+      <strong>The shop is empty for now.</strong>
+      Items will show up here when they are added.
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="view" id="view-profile" hidden>
+    <section class="hero" id="hero" hidden>
+      <h1 class="page-title">See your points</h1>
+      <p>Log in with Discord to see your points, your rank and how far you are from the next one.</p>
+      <button class="btn" id="hero-login" type="button">Log in with Discord</button>
+    </section>
+    <section id="me" hidden></section>
+  </div>
+</main>
 
 <script>
 (() => {
@@ -204,6 +253,8 @@
   const TOKEN_KEY = "discord_token";
   const EXPIRY_KEY = "discord_token_expires";
   const STATE_KEY = "discord_oauth_state";
+  const VIEW_KEY = "points_view";
+  const VIEWS = ["leagues", "shop", "profile"];
 
   const $ = (id) => document.getElementById(id);
 
@@ -221,6 +272,17 @@
     const box = $("notice");
     box.textContent = text;
     box.hidden = !text;
+  }
+
+  // ---------- pages (LEAGUES / SHOP / PROFILE) ----------
+  function showView(name) {
+    if (!VIEWS.includes(name)) name = "profile";
+    store(VIEW_KEY, name);
+    for (const v of VIEWS) $("view-" + v).hidden = v !== name;
+    document.querySelectorAll("#nav button").forEach((b) => {
+      if (b.dataset.view === name) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    });
   }
 
   // ---------- avatars ----------
@@ -254,6 +316,7 @@
   function startLogin() {
     const state = randomState();
     store(STATE_KEY, state);
+    store(VIEW_KEY, "profile");
     const params = new URLSearchParams({
       client_id: CLIENT_ID,
       response_type: "token",
@@ -275,6 +338,7 @@
     if (!location.hash.includes("access_token") && !location.hash.includes("error")) return;
     const params = new URLSearchParams(location.hash.slice(1));
     history.replaceState(null, "", location.pathname + location.search);
+    store(VIEW_KEY, "profile");
 
     if (params.get("error")) {
       showNotice("Login was cancelled. Press the button to try again.");
@@ -335,7 +399,7 @@
     const box = $("account");
     box.replaceChildren();
     if (!user) {
-      const login = el("button", "btn", "Log in with Discord");
+      const login = el("button", "btn", "Log in");
       login.type = "button";
       login.addEventListener("click", startLogin);
       box.append(login);
@@ -355,13 +419,11 @@
   // your points, shown top left next to the title
   function drawMyPoints(user, data) {
     const box = $("my-points");
-    box.replaceChildren();
-    const entry = user && data && data.players ? data.players[user.id] : null;
-    if (!entry) { box.hidden = true; return; }
-    box.append(
-      el("strong", "", String(entry.points)),
-      el("span", "", entry.points === 1 ? "point" : "points")
-    );
+    if (!user || !data) { box.hidden = true; return; }
+    const entry = data.players ? data.players[user.id] : null;
+    const pts = entry ? entry.points : 0;
+    $("my-points-num").textContent = String(pts);
+    $("my-points-label").textContent = pts === 1 ? "point" : "points";
     box.hidden = false;
   }
 
@@ -547,8 +609,13 @@
     currentUser = user;
     $("find").hidden = !data;
     runSearch();
+
+    showView(read(VIEW_KEY) || "profile");
   }
 
+  document.querySelectorAll("#nav button").forEach((b) => {
+    b.addEventListener("click", () => showView(b.dataset.view));
+  });
   $("hero-login").addEventListener("click", startLogin);
   $("find-form").addEventListener("submit", (e) => { e.preventDefault(); runSearch(); });
   $("find-name").addEventListener("input", runSearch);
