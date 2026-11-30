@@ -1,1 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Player points</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d1520;
+    --panel: #15202e;
+    --line: #243246;
+    --chalk: #ece9df;
+    --muted: #8f9bad;
+    --brass: #c9a24b;
+    --blurple: #5865f2;
+    --display: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+    --body: "Barlow", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--ink); }
+  body {
+    margin: 0;
+    color: var(--chalk);
+    background: var(--ink);
+    font: 400 1.0625rem/1.5 var(--body);
+  }
+  button { font: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
 
+  .wrap { max-width: 860px; margin: 0 auto; padding: 1.25rem 1.25rem 4rem; }
+
+  /* top bar */
+  .top {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 1rem; padding: .5rem 0 1.25rem; border-bottom: 1px solid var(--line);
+  }
+  .brand { font: 700 1.6rem/1 var(--display); letter-spacing: .02em; }
+  .account { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+  .chip { display: flex; align-items: center; gap: .5rem; min-width: 0; color: var(--muted); }
+  .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14ch; }
+
+  .btn {
+    border: 0; border-radius: 8px; padding: .65rem 1.1rem;
+    font-weight: 600; color: #fff; background: var(--blurple);
+  }
+  .btn:hover { filter: brightness(1.1); }
+  .btn.quiet {
+    background: transparent; color: var(--muted);
+    border: 1px solid var(--line); padding: .4rem .8rem; font-weight: 500;
+  }
+  .btn.quiet:hover { color: var(--chalk); border-color: var(--muted); filter: none; }
+
+  .avatar { border-radius: 50%; background: var(--line); object-fit: cover; display: block; }
+
+  .notice {
+    margin: 1.25rem 0 0; padding: .75rem 1rem; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--chalk);
+  }
+  .notice[hidden] { display: none; }
+
+  /* logged-out hero */
+  .hero { padding: 3rem 0 2.5rem; }
+  .hero h1 {
+    margin: 0 0 .75rem; font: 700 clamp(2.75rem, 9vw, 5rem)/.95 var(--display);
+    letter-spacing: .01em;
+  }
+  .hero p { margin: 0 0 1.5rem; max-width: 38ch; color: var(--muted); }
+
+  /* player card */
+  .card {
+    margin-top: 2rem; padding: 1.5rem; border-radius: 14px;
+    background: var(--panel); border: 1px solid var(--line);
+  }
+  .who { display: flex; align-items: center; gap: 1rem; }
+  .who .avatar { box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--brass); }
+  .who h2 { margin: 0; font: 700 1.75rem/1.1 var(--display); letter-spacing: .02em; overflow-wrap: anywhere; }
+  .rank {
+    display: inline-block; margin-top: .35rem; padding: .1rem .65rem;
+    border-radius: 999px; border: 1px solid var(--brass); color: var(--brass);
+    font-weight: 600; font-size: .95rem;
+  }
+
+  .score { margin: 1.5rem 0 .25rem; display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
+  .score strong {
+    font: 700 clamp(4.5rem, 20vw, 8.5rem)/.85 var(--display);
+    color: var(--brass); font-variant-numeric: tabular-nums;
+  }
+  .score span { color: var(--muted); font-size: 1.25rem; }
+  .place { margin: 0 0 1.5rem; color: var(--muted); }
+
+  .progress-labels { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .4rem; font-size: .95rem; }
+  .progress-labels .to-go { color: var(--muted); }
+  .track { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+  .fill { height: 100%; border-radius: 5px; background: var(--brass); transition: width .6s ease; }
+
+  .stats {
+    margin: 1.75rem 0 0; display: grid; gap: 0 2.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  }
+  .stat {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: .7rem 0; border-bottom: 1px solid var(--line);
+  }
+  .stat dt { color: var(--muted); }
+  .stat dd { margin: 0; font: 700 1.5rem/1 var(--display); font-variant-numeric: tabular-nums; }
+
+  .empty { margin: 1.25rem 0 0; color: var(--muted); max-width: 46ch; }
+
+  /* leaderboard */
+  .board { margin-top: 3rem; }
+  .board h2 { margin: 0 0 .75rem; font: 700 1.75rem/1.1 var(--display); letter-spacing: .02em; }
+  .board ol { list-style: none; margin: 0; padding: 0; }
+  .row {
+    display: grid; grid-template-columns: 2.5rem 36px 1fr auto;
+    align-items: center; gap: .75rem; padding: .6rem .75rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .row .pos { font: 700 1.25rem/1 var(--display); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .pts { font: 700 1.25rem/1 var(--display); font-variant-numeric: tabular-nums; }
+  .row.mine { background: rgba(201, 162, 75, .12); border-left: 3px solid var(--brass); }
+  .row.gap { border-bottom: 0; color: var(--muted); padding-block: .25rem; }
+  .footer { margin-top: 2rem; color: var(--muted); font-size: .9rem; }
+
+  @media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">Player points</div>
+    <div class="account" id="account"></div>
+  </header>
+
+  <p class="notice" id="notice" role="status" hidden></p>
+  <noscript><p class="notice">This page needs JavaScript to log in with Discord.</p></noscript>
+
+  <section class="hero" id="hero" hidden>
+    <h1>See your points</h1>
+    <p>Log in with Discord to see your points, your rank and how far you are from the next one.</p>
+    <button class="btn" id="hero-login" type="button">Log in with Discord</button>
+  </section>
+
+  <section id="me" hidden></section>
+
+  <section class="board" id="board" hidden>
+    <h2>Top 10</h2>
+    <ol id="board-list"></ol>
+    <p class="footer" id="updated"></p>
+  </section>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------- settings ----------
+  const CLIENT_ID = "1567971220333400254";   // your Discord application ID
+  const POINTS_URL = "points.json";          // the file the bot keeps up to date
+  // -------------------------------
+
+  const REDIRECT_URI = location.origin + location.pathname;
+  const TOKEN_KEY = "discord_token";
+  const EXPIRY_KEY = "discord_token_expires";
+  const STATE_KEY = "discord_oauth_state";
+
+  const $ = (id) => document.getElementById(id);
+
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  function store(key, value) { try { sessionStorage.setItem(key, value); } catch (e) {} }
+  function read(key) { try { return sessionStorage.getItem(key); } catch (e) { return null; } }
+  function drop(key) { try { sessionStorage.removeItem(key); } catch (e) {} }
+
+  function showNotice(text) {
+    const box = $("notice");
+    box.textContent = text;
+    box.hidden = !text;
+  }
+
+  // ---------- avatars ----------
+  function defaultAvatar(id) {
+    let n = 0;
+    try { n = Number((BigInt(id) >> 22n) % 6n); } catch (e) {}
+    return "https://cdn.discordapp.com/embed/avatars/" + n + ".png";
+  }
+  function avatarImg(src, id, size, alt) {
+    const img = el("img", "avatar");
+    img.width = size;
+    img.height = size;
+    img.alt = alt || "";
+    img.src = src || defaultAvatar(id);
+    img.addEventListener("error", () => { img.src = defaultAvatar(id); }, { once: true });
+    return img;
+  }
+  function userAvatarUrl(user) {
+    return user.avatar
+      ? "https://cdn.discordapp.com/avatars/" + user.id + "/" + user.avatar + ".png?size=256"
+      : null;
+  }
+
+  // ---------- Discord login ----------
+  function randomState() {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  function startLogin() {
+    const state = randomState();
+    store(STATE_KEY, state);
+    const params = new URLSearchParams({
+      client_id: CLIENT_ID,
+      response_type: "token",
+      redirect_uri: REDIRECT_URI,
+      scope: "identify",
+      state: state,
+    });
+    location.href = "https://discord.com/oauth2/authorize?" + params.toString();
+  }
+
+  function logout() {
+    drop(TOKEN_KEY);
+    drop(EXPIRY_KEY);
+    main();
+  }
+
+  // Discord sends the user back with #access_token=... in the address
+  function takeTokenFromUrl() {
+    if (!location.hash.includes("access_token") && !location.hash.includes("error")) return;
+    const params = new URLSearchParams(location.hash.slice(1));
+    history.replaceState(null, "", location.pathname + location.search);
+
+    if (params.get("error")) {
+      showNotice("Login was cancelled. Press the button to try again.");
+      return;
+    }
+    if (!params.get("state") || params.get("state") !== read(STATE_KEY)) {
+      showNotice("The login didn't check out. Press the button to try again.");
+      return;
+    }
+    drop(STATE_KEY);
+    store(TOKEN_KEY, params.get("access_token"));
+    store(EXPIRY_KEY, String(Date.now() + Number(params.get("expires_in") || 0) * 1000));
+  }
+
+  function savedToken() {
+    const token = read(TOKEN_KEY);
+    if (!token) return null;
+    if (Number(read(EXPIRY_KEY) || 0) <= Date.now()) {
+      drop(TOKEN_KEY);
+      drop(EXPIRY_KEY);
+      return null;
+    }
+    return token;
+  }
+
+  async function getUser(token) {
+    const res = await fetch("https://discord.com/api/users/@me", {
+      headers: { Authorization: "Bearer " + token },
+    });
+    if (res.status === 401) throw new Error("expired");
+    if (!res.ok) throw new Error("Discord answered with error " + res.status);
+    return res.json();
+  }
+
+  async function loadPoints() {
+    const res = await fetch(POINTS_URL + "?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("points.json answered with error " + res.status);
+    return res.json();
+  }
+
+  // ---------- helpers ----------
+  function sortedPlayers(data) {
+    return Object.entries((data && data.players) || {})
+      .sort((a, b) => b[1].points - a[1].points);
+  }
+
+  function rankInfo(points, ranks) {
+    const asc = (ranks || []).slice().sort((a, b) => a[0] - b[0]);
+    if (!asc.length) return { current: null, next: null };
+    let current = asc[0];
+    for (const r of asc) if (points >= r[0]) current = r;
+    const next = asc.find((r) => r[0] > points) || null;
+    return { current, next };
+  }
+
+  // ---------- drawing ----------
+  function drawAccount(user) {
+    const box = $("account");
+    box.replaceChildren();
+    if (!user) {
+      const login = el("button", "btn", "Log in with Discord");
+      login.type = "button";
+      login.addEventListener("click", startLogin);
+      box.append(login);
+      return;
+    }
+    const chip = el("div", "chip");
+    chip.append(
+      avatarImg(userAvatarUrl(user), user.id, 32, ""),
+      el("span", "", user.global_name || user.username)
+    );
+    const out = el("button", "btn quiet", "Log out");
+    out.type = "button";
+    out.addEventListener("click", logout);
+    box.append(chip, out);
+  }
+
+  function drawMe(user, data) {
+    const root = $("me");
+    root.replaceChildren();
+    const card = el("div", "card");
+    const players = sortedPlayers(data);
+    const entry = data && data.players ? data.players[user.id] : null;
+
+    const who = el("div", "who");
+    const names = el("div");
+    names.append(el("h2", "", (entry && entry.name) || user.global_name || user.username));
+    who.append(avatarImg(userAvatarUrl(user), user.id, 72, ""), names);
+    card.append(who);
+
+    if (!data) {
+      card.append(el("p", "empty", "Your points couldn't be loaded. Refresh the page in a minute."));
+      root.append(card);
+      return;
+    }
+    if (!entry) {
+      card.append(el("p", "empty",
+        "You have no points yet. Points are added after a staff member syncs a match you played in."));
+      root.append(card);
+      return;
+    }
+
+    const pts = entry.points;
+    const info = rankInfo(pts, data.ranks);
+    if (info.current) names.append(el("span", "rank", info.current[1]));
+
+    const score = el("div", "score");
+    score.append(el("strong", "", String(pts)), el("span", "", pts === 1 ? "point" : "points"));
+    const place = players.findIndex(([id]) => id === user.id) + 1;
+    card.append(score, el("p", "place", "Place " + place + " of " + players.length + " on the leaderboard"));
+
+    if (info.current && info.next) {
+      const span = info.next[0] - info.current[0];
+      const pct = Math.max(0, Math.min(100, ((pts - info.current[0]) / span) * 100));
+      const labels = el("div", "progress-labels");
+      labels.append(
+        el("span", "", info.current[1] + " to " + info.next[1]),
+        el("span", "to-go", (info.next[0] - pts) + " points to go")
+      );
+      const track = el("div", "track");
+      track.setAttribute("role", "progressbar");
+      track.setAttribute("aria-valuemin", "0");
+      track.setAttribute("aria-valuemax", "100");
+      track.setAttribute("aria-valuenow", String(Math.round(pct)));
+      const fill = el("div", "fill");
+      fill.style.width = "0%";
+      track.append(fill);
+      card.append(labels, track);
+      requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = pct + "%"; }));
+    } else if (info.current) {
+      card.append(el("p", "place", "You're at the top rank."));
+    }
+
+    const stats = el("dl", "stats");
+    for (const [key, def] of Object.entries(data.stats || {})) {
+      const row = el("div", "stat");
+      row.append(el("dt", "", def.emoji + " " + def.label), el("dd", "", String(entry[key] || 0)));
+      stats.append(row);
+    }
+    card.append(stats);
+    root.append(card);
+  }
+
+  function boardRow(place, id, entry, mine) {
+    const li = el("li", "row" + (mine ? " mine" : ""));
+    li.append(
+      el("span", "pos", String(place)),
+      avatarImg(entry.avatar, id, 36, ""),
+      el("span", "name", entry.name || "Player"),
+      el("span", "pts", String(entry.points))
+    );
+    return li;
+  }
+
+  function drawBoard(user, data) {
+    const section = $("board");
+    const list = $("board-list");
+    list.replaceChildren();
+    if (!data) { section.hidden = true; return; }
+
+    const players = sortedPlayers(data);
+    if (!players.length) {
+      list.append(el("li", "row gap", "No points yet."));
+    }
+    players.slice(0, 10).forEach(([id, entry], i) => {
+      list.append(boardRow(i + 1, id, entry, user && user.id === id));
+    });
+
+    if (user) {
+      const at = players.findIndex(([id]) => id === user.id);
+      if (at >= 10) {
+        list.append(el("li", "row gap", "..."));
+        list.append(boardRow(at + 1, user.id, players[at][1], true));
+      }
+    }
+
+    $("updated").textContent = data.updated
+      ? "Updated " + new Date(data.updated * 1000).toLocaleString()
+      : "";
+    section.hidden = false;
+  }
+
+  // ---------- start ----------
+  async function main() {
+    showNotice("");
+    takeTokenFromUrl();
+
+    let data = null;
+    try {
+      data = await loadPoints();
+    } catch (e) {
+      showNotice("The points couldn't be loaded. Try again in a minute.");
+    }
+
+    let user = null;
+    const token = savedToken();
+    if (token) {
+      try {
+        user = await getUser(token);
+      } catch (e) {
+        drop(TOKEN_KEY);
+        drop(EXPIRY_KEY);
+        showNotice(e.message === "expired"
+          ? "Your login ran out. Log in with Discord again."
+          : "Discord couldn't be reached. Try again in a minute.");
+      }
+    }
+
+    drawAccount(user);
+    $("hero").hidden = !!user;
+    $("me").hidden = !user;
+    if (user) drawMe(user, data);
+    drawBoard(user, data);
+  }
+
+  $("hero-login").addEventListener("click", startLogin);
+  main();
+})();
+</script>
+</body>
+</html>
