@@ -193,19 +193,20 @@
 
   /* league cards + popup */
   .league-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
-  .league { padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); overflow: hidden; text-align: left; color: inherit; display: block; width: 100%; }
+  .league { position: relative; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: #000; overflow: hidden; text-align: left; color: #fff; display: block; width: 100%; }
   .league:hover { border-color: var(--muted); }
-  .league .ban { aspect-ratio: 3 / 1; width: 100%; object-fit: cover; background: var(--soft); display: block; }
-  .league .ban.none { background: linear-gradient(135deg, var(--soft), var(--line)); }
-  .league .lrow { display: flex; align-items: center; gap: .7rem; padding: .7rem .9rem; }
-  .league .lg { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--soft); flex: none; display: block; border: 1px solid var(--line); }
-  .league .lname { font: 700 1.3rem/1.1 var(--display); letter-spacing: .02em; overflow-wrap: anywhere; }
-  dialog.lpop { border: 0; border-radius: 16px; padding: 0; width: min(520px, 92vw); color: var(--ink); background: var(--paper); overflow: hidden; }
+  .league .ban { aspect-ratio: 3 / 1; width: 100%; object-fit: cover; background: #000; display: block; }
+  .league .ban.none { background: #000; }
+  .league .over { position: absolute; inset: 0; display: flex; align-items: center; gap: .6rem; padding: .5rem .7rem; }
+  .league .lg { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--soft); flex: none; display: block; border: 1px solid rgba(255, 255, 255, .85); }
+  .league .lg.none { background: rgba(255, 255, 255, .15); }
+  .league .lname { font: 700 1.3rem/1.1 var(--display); letter-spacing: .02em; overflow-wrap: anywhere; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+  dialog.lpop { border: 0; border-radius: 12px; padding: 0; width: min(520px, 92vw); color: var(--ink); background: var(--paper); overflow: hidden; }
   dialog.lpop::backdrop { background: rgba(17, 20, 24, .55); }
   .lpop .ban { aspect-ratio: 3 / 1; width: 100%; object-fit: cover; background: var(--soft); display: block; }
-  .lpop .ban.none { background: linear-gradient(135deg, var(--soft), var(--line)); }
+  .lpop .ban.none { background: #000; }
   .lpop .body { padding: 0 1.25rem 1.25rem; }
-  .lpop .lg { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; background: var(--soft); border: 4px solid var(--paper); margin-top: -42px; display: block; position: relative; }
+  .lpop .lg { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; background: var(--soft); border: 2px solid var(--paper); margin-top: -42px; display: block; position: relative; }
   .lpop h2 { margin: .5rem 0 1rem; font: 700 2rem/1.05 var(--display); letter-spacing: .02em; overflow-wrap: anywhere; }
   .lpop .acts { display: flex; gap: .6rem; flex-wrap: wrap; }
   .lpop a.btn { text-decoration: none; display: inline-block; text-align: center; }
@@ -692,9 +693,9 @@
     leagues.forEach((lg) => {
       const card = el("button", "league");
       card.type = "button";
-      const row = el("div", "lrow");
-      row.append(leagueImg("lg", lg.logo, ""), el("span", "lname", lg.name));
-      card.append(leagueImg("ban", lg.banner, ""), row);
+      const over = el("div", "over");
+      over.append(leagueImg("lg", lg.logo, ""), el("span", "lname", lg.name));
+      card.append(leagueImg("ban", lg.banner, ""), over);
       card.addEventListener("click", () => openLeague(lg));
       grid.append(card);
     });
