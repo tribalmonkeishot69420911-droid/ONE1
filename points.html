@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Player points</title>
+<title>ONE1 | PV</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
@@ -44,6 +44,11 @@
     display: flex; align-items: center; gap: .45rem;
     padding: .3rem .85rem .3rem .65rem; border-radius: 999px;
     background: var(--ink); color: #fff;
+  }
+  .my-points { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); }
+  @media (max-width: 1100px) {
+    /* narrow screens: keep the badge on the right edge and leave room for it */
+    .bar-inner { padding-right: 150px; }
   }
   .my-points[hidden] { display: none; }
   .my-points .crown { width: 22px; height: 22px; fill: #fff; flex: none; }
@@ -181,7 +186,7 @@
         <strong id="my-points-num">0</strong>
         <span id="my-points-label">points</span>
       </div>
-      <div class="brand">Player points</div>
+      <div class="brand">ONE1 | PV</div>
     </div>
     <nav class="nav" id="nav" aria-label="Pages">
       <button type="button" data-view="leagues">LEAGUES</button>
@@ -419,7 +424,13 @@
   // your points, shown top left next to the title
   function drawMyPoints(user, data) {
     const box = $("my-points");
-    if (!user || !data) { box.hidden = true; return; }
+    if (!user || !data) {
+      // logged out: keep the badge visible with a dash until they log in
+      $("my-points-num").textContent = "-";
+      $("my-points-label").textContent = "points";
+      box.hidden = false;
+      return;
+    }
     const entry = data.players ? data.players[user.id] : null;
     const pts = entry ? entry.points : 0;
     $("my-points-num").textContent = String(pts);
