@@ -191,6 +191,25 @@
   .hint { color: var(--muted); font-size: .85rem; text-transform: none; }
   .hint code { text-transform: none; background: var(--soft); padding: .05rem .35rem; border-radius: 4px; color: var(--ink); }
 
+  /* league cards + popup */
+  .league-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .league { padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); overflow: hidden; text-align: left; color: inherit; display: block; width: 100%; }
+  .league:hover { border-color: var(--muted); }
+  .league .ban { aspect-ratio: 3 / 1; width: 100%; object-fit: cover; background: var(--soft); display: block; }
+  .league .ban.none { background: linear-gradient(135deg, var(--soft), var(--line)); }
+  .league .lrow { display: flex; align-items: center; gap: .7rem; padding: .7rem .9rem; }
+  .league .lg { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--soft); flex: none; display: block; border: 1px solid var(--line); }
+  .league .lname { font: 700 1.3rem/1.1 var(--display); letter-spacing: .02em; overflow-wrap: anywhere; }
+  dialog.lpop { border: 0; border-radius: 16px; padding: 0; width: min(520px, 92vw); color: var(--ink); background: var(--paper); overflow: hidden; }
+  dialog.lpop::backdrop { background: rgba(17, 20, 24, .55); }
+  .lpop .ban { aspect-ratio: 3 / 1; width: 100%; object-fit: cover; background: var(--soft); display: block; }
+  .lpop .ban.none { background: linear-gradient(135deg, var(--soft), var(--line)); }
+  .lpop .body { padding: 0 1.25rem 1.25rem; }
+  .lpop .lg { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; background: var(--soft); border: 4px solid var(--paper); margin-top: -42px; display: block; position: relative; }
+  .lpop h2 { margin: .5rem 0 1rem; font: 700 2rem/1.05 var(--display); letter-spacing: .02em; overflow-wrap: anywhere; }
+  .lpop .acts { display: flex; gap: .6rem; flex-wrap: wrap; }
+  .lpop a.btn { text-decoration: none; display: inline-block; text-align: center; }
+
   @media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
 </style>
 </head>
@@ -224,6 +243,11 @@
   <!-- LEAGUES -->
   <div class="view" id="view-leagues" hidden>
     <h1 class="page-title">Leagues</h1>
+
+    <section class="board" id="leagues-wrap" hidden>
+      <h2>All leagues</h2>
+      <div class="league-grid" id="league-grid"></div>
+    </section>
 
     <section class="board find" id="find" hidden>
       <h2>Find players</h2>
@@ -266,6 +290,10 @@
 
 </main>
 
+<dialog class="lpop" id="lpop" aria-label="League">
+  <div id="lpop-inner"></div>
+</dialog>
+
 <script>
 (() => {
   "use strict";
@@ -273,6 +301,7 @@
   // ---------- settings ----------
   const CLIENT_ID = "1567971220333400254";   // your Discord application ID
   const POINTS_URL = "points.json";          // the file the bot keeps up to date
+  const LEAGUES_URL = "leagues.json";        // the file control.html makes for leagues
   const SHOP_URL = "shop.json";              // the file control.html makes
   const BUY_COMMAND = "!buy ";               // what players type in Discord to buy an item
   const SERVER_ID = "1533555687399886958";  // the server "Find players" searches (leave "" to search every server)
@@ -607,6 +636,70 @@
     });
   }
 
+  // ---------- leagues ----------
+  const INVITE_RE = /^https:\/\/(discord\.gg|discord\.com\/invite|discordapp\.com\/invite)\/[A-Za-z0-9-]+\/?$/i;
+
+  function cleanLeagues(list) {
+    if (!Array.isArray(list)) return [];
+    const okImg = (v) => typeof v === "string" && (v.startsWith("data:image/") || v.startsWith("https://")) ? v : "";
+    return list
+      .filter((l) => l && typeof l.name === "string" && typeof l.invite === "string" && INVITE_RE.test(l.invite))
+      .map((l) => ({ id: String(l.id || ""), name: l.name.slice(0, 60), invite: l.invite, logo: okImg(l.logo), banner: okImg(l.banner) }));
+  }
+
+  async function loadLeagues() {
+    try {
+      const res = await fetch(LEAGUES_URL + "?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) return [];
+      const json = await res.json();
+      return cleanLeagues(Array.isArray(json) ? json : json.leagues);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function leagueImg(cls, src, alt) {
+    if (!src) return el("div", cls + " none");
+    const img = el("img", cls);
+    img.alt = alt || "";
+    img.loading = "lazy";
+    img.src = src;
+    return img;
+  }
+
+  function openLeague(lg) {
+    const inner = $("lpop-inner");
+    inner.replaceChildren();
+    const body = el("div", "body");
+    const join = el("a", "btn", "Join with invite");
+    join.href = lg.invite;
+    join.target = "_blank";
+    join.rel = "noopener noreferrer";
+    const close = el("button", "btn quiet", "Close");
+    close.type = "button";
+    close.addEventListener("click", () => $("lpop").close());
+    const acts = el("div", "acts");
+    acts.append(join, close);
+    body.append(leagueImg("lg", lg.logo, ""), el("h2", "", lg.name), acts);
+    inner.append(leagueImg("ban", lg.banner, ""), body);
+    $("lpop").showModal();
+  }
+
+  function drawLeagueCards(leagues) {
+    const grid = $("league-grid");
+    grid.replaceChildren();
+    $("leagues-wrap").hidden = !leagues.length;
+    leagues.forEach((lg) => {
+      const card = el("button", "league");
+      card.type = "button";
+      const row = el("div", "lrow");
+      row.append(leagueImg("lg", lg.logo, ""), el("span", "lname", lg.name));
+      card.append(leagueImg("ban", lg.banner, ""), row);
+      card.addEventListener("click", () => openLeague(lg));
+      grid.append(card);
+    });
+  }
+
   // ---------- shop ----------
   let liveShop = [];   // what shop.json says right now
 
@@ -744,6 +837,8 @@
     $("find").hidden = !data;
     runSearch();
 
+    drawLeagueCards(await loadLeagues());
+
     liveShop = await loadShop();
     drawShop(liveShop);
 
@@ -753,6 +848,7 @@
   document.querySelectorAll("#nav button").forEach((b) => {
     b.addEventListener("click", () => showView(b.dataset.view));
   });
+  $("lpop").addEventListener("click", (e) => { if (e.target === $("lpop")) $("lpop").close(); });
   $("hero-login").addEventListener("click", startLogin);
   $("find-form").addEventListener("submit", (e) => { e.preventDefault(); runSearch(); });
   $("find-name").addEventListener("input", runSearch);
